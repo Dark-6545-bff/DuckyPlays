@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DUCKYPLAY</title>
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --card: #151926;
+      --border: #252c40;
+      --text: #f3f6fc;
+      --muted: #98a2b8;
+      --grad-start: #7c3aed;
+      --grad-end: #ec4899;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(124, 58, 237, 0.16), transparent 40%),
+        radial-gradient(circle at 80% 10%, rgba(236, 72, 153, 0.14), transparent 42%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 76px;
+    }
+
+    .hero-title {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      margin-top: 8px;
+      margin-bottom: 34px;
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      user-select: none;
+    }
+
+    .letter {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(-90px) scale(0.92);
+      background: linear-gradient(135deg, #c4b5fd, #f472b6);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 6px 18px rgba(236, 72, 153, 0.25));
+    }
+
+    .letter.emoji {
+      background: none;
+      -webkit-background-clip: border-box;
+      background-clip: border-box;
+      color: initial;
+      margin-left: 8px;
+      filter: drop-shadow(0 6px 14px rgba(124, 58, 237, 0.35));
+    }
+
+    .letter.drop-in {
+      animation: letterDrop 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes letterDrop {
+      0% { opacity: 0; transform: translateY(-90px) scale(0.9); }
+      70% { opacity: 1; transform: translateY(6px) scale(1.03); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .games-container {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      padding-top: 6px;
+    }
+
+    .game-row {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .game-square {
+      width: 66px;
+      height: 66px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #1d2336, #131726);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      background-size: cover;
+      background-position: center;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(-160px);
+    }
+
+    .play-bar {
+      width: 100%;
+      height: 38px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(90deg, var(--grad-start), var(--grad-end));
+      color: #ffffff;
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 22px rgba(168, 85, 247, 0.28);
+      opacity: 0;
+      transform: translateY(-130px);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+
+    .play-bar.locked {
+      background: #1a2030;
+      color: var(--muted);
+      box-shadow: none;
+      cursor: default;
+    }
+
+    .play-bar:not(.locked):hover {
+      filter: brightness(1.08);
+      box-shadow: 0 10px 26px rgba(236, 72, 153, 0.42);
+      transform: scale(1.015) !important;
+    }
+
+    .fall {
+      animation: dropDown var(--dur, 0.85s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes dropDown {
+      0% { opacity: 0; transform: translateY(-140px); }
+      75% { opacity: 1; transform: translateY(8px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .replay-btn {
+      margin-top: 38px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.4s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .replay-btn.show { opacity: 1; }
+    .replay-btn:hover { color: var(--text); border-color: var(--grad-end); }
+
+    /* Oyun oynatma katmanı */
+    .player-overlay {
+      position: fixed;
+      inset: 0;
+      background: #07090f;
+      display: none;
+      flex-direction: column;
+      z-index: 50;
+    }
+
+    .player-overlay.open { display: flex; }
+
+    .player-bar {
+      height: 48px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #111522;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .player-bar button {
+      background: linear-gradient(90deg, var(--grad-start), var(--grad-end));
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .player-overlay iframe {
+      flex: 1;
+      width: 100%;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <h1 class="hero-title" id="heroTitle" aria-label="DUCKYPLAY"></h1>
+  <main class="games-container" id="gamesList"></main>
+  <button class="replay-btn" id="replayBtn">Animasyonu Tekrar Oynat</button>
+
+  <div class="player-overlay" id="playerOverlay">
+    <div class="player-bar">
+      <span id="playerTitle">Oyun</span>
+      <button id="closePlayer" type="button">← Geri Dön</button>
+    </div>
+    <iframe id="gameFrame" allow="fullscreen; gamepad"></iframe>
+  </div>
+
+  <script>
+    const GAMES = Array.from({ length: 15 }, (_, i) => ({
+      title: `Slot ${i + 1}`,
+      cover: "",
+      url: ""
+    }));
+
+    GAMES[0] = {
+      title: "DuckyCraft",
+      cover: "./games/duckycraft/DuckyCraft.png",
+      url: "./games/duckycraft/index.html"
+    };
+
+    GAMES[1] = {
+      title: "İkinci Oyun",
+      cover: "./games/ikinci-oyun/kapak.png",
+      url: "./games/ikinci-oyun/index.html"
+    };
+
+    const TITLE_TEXT = ["D", "U", "C", "K", "Y", "P", "L", "A", "Y", "🎮"];
+
+    const gamesList = document.getElementById("gamesList");
+    const heroTitle = document.getElementById("heroTitle");
+    const replayBtn = document.getElementById("replayBtn");
+    const playerOverlay = document.getElementById("playerOverlay");
+    const gameFrame = document.getElementById("gameFrame");
+    const playerTitle = document.getElementById("playerTitle");
+    const closePlayer = document.getElementById("closePlayer");
+
+    function openGame(game) {
+      if (!game.url) return;
+      playerTitle.textContent = game.title;
+      gameFrame.src = game.url;
+      playerOverlay.classList.add("open");
+    }
+
+    closePlayer.addEventListener("click", () => {
+      gameFrame.src = "about:blank";
+      playerOverlay.classList.remove("open");
+    });
+
+    function buildUI() {
+      gamesList.innerHTML = "";
+      heroTitle.innerHTML = "";
+      replayBtn.classList.remove("show");
+
+      TITLE_TEXT.forEach((ch, idx) => {
+        const span = document.createElement("span");
+        span.className = "letter" + (ch === "🎮" ? " emoji" : "");
+        span.textContent = ch;
+        span.id = `letter-${idx}`;
+        heroTitle.appendChild(span);
+      });
+
+      GAMES.forEach((game, idx) => {
+        const row = document.createElement("div");
+        row.className = "game-row";
+
+        const square = document.createElement("div");
+        square.className = "game-square";
+        square.id = `sq-${idx}`;
+        if (game.cover) square.style.backgroundImage = `url("${game.cover}")`;
+
+        const bar = document.createElement("button");
+        bar.type = "button";
+        bar.className = "play-bar" + (game.url ? "" : " locked");
+        bar.textContent = game.url ? "Oyna" : "Yakında";
+        bar.id = `bar-${idx}`;
+        bar.onclick = () => openGame(game);
+
+        row.appendChild(square);
+        row.appendChild(bar);
+        gamesList.appendChild(row);
+      });
+    }
+
+    function runSequence() {
+      buildUI();
+      let currentTime = 350;
+      const baseGap = 780;
+      const baseDur = 1.05;
+
+      GAMES.forEach((_, idx) => {
+        const speedFactor = Math.pow(0.915, idx);
+        const dur = Math.max(0.32, baseDur * speedFactor);
+        const gap = Math.max(190, baseGap * speedFactor);
+
+        const sq = document.getElementById(`sq-${idx}`);
+        const bar = document.getElementById(`bar-${idx}`);
+
+        setTimeout(() => {
+          sq.style.setProperty("--dur", `${dur}s`);
+          sq.classList.add("fall");
+        }, currentTime);
+
+        setTimeout(() => {
+          bar.style.setProperty("--dur", `${dur}s`);
+          bar.classList.add("fall");
+        }, currentTime + Math.max(110, gap * 0.36));
+
+        currentTime += gap;
+      });
+
+      const titleStart = currentTime + 550;
+      const letterStep = 210;
+      TITLE_TEXT.forEach((_, idx) => {
+        setTimeout(() => {
+          const el = document.getElementById(`letter-${idx}`);
+          if (el) el.classList.add("drop-in");
+        }, titleStart + idx * letterStep);
+      });
+
+      setTimeout(() => replayBtn.classList.add("show"), titleStart + TITLE_TEXT.length * letterStep + 600);
+    }
+
+    replayBtn.addEventListener("click", runSequence);
+    window.addEventListener("DOMContentLoaded", runSequence);
+  </script>
+</body>
+</html>
